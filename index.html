@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="./resources/ol.css">
+        <link rel="stylesheet" href="resources/fontawesome-all.min.css">
+        <link href="resources/photon-geocoder-autocomplete.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+        <link rel="stylesheet" href="./resources/qgis2web.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        
+        <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        /* Header Modern */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            padding: 0 30px;
+            border-bottom: 1px solid rgba(102, 126, 234, 0.1);
+        }
+        
+        .header-title {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .header-title i {
+            font-size: 28px;
+            -webkit-text-fill-color: #667eea;
+        }
+        
+        .header-nav {
+            margin-left: auto;
+            display: flex;
+            gap: 15px;
+        }
+        
+        .header-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .header-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .header-btn.secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        /* Map Container */
+        #map {
+            position: absolute;
+            top: 70px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: calc(100% - 70px);
+        }
+        
+        /* Sidebar Modern */
+        .sidebar {
+            position: fixed;
+            top: 90px;
+            right: 20px;
+            width: 340px;
+            max-height: calc(100vh - 110px);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            z-index: 999;
+            overflow-y: auto;
+            transform: translateX(380px);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .sidebar.active {
+            transform: translateX(0);
+        }
+        
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .sidebar-header h3 {
+            color: #667eea;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        
+        .close-sidebar {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #999;
+            cursor: pointer;
+            transition: all 0.3s;
+            padding: 5px;
+        }
+        
+        .close-sidebar:hover {
+            color: #667eea;
+            transform: rotate(90deg);
+        }
+        
+        .sidebar-section {
+            margin-bottom: 25px;
+        }
+        
+        .sidebar-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .layer-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .layer-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .layer-item-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .layer-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+        
+        .layer-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 15px;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+        
+        /* Search Box Modern */
+        .search-container {
+            position: fixed;
+            top: 90px;
+            left: 20px;
+            z-index: 999;
+            width: 400px;
+        }
+        
+        .search-box {
+            position: relative;
+            width: 100%;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 16px 50px 16px 20px;
+            border: none;
+            border-radius: 15px;
+            font-size: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.3);
+        }
+        
+        .search-icon {
+            position: absolute;
+            right: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #667eea;
+            font-size: 18px;
+        }
+        
+        /* Floating Action Buttons */
+        .fab-container {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            z-index: 998;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .fab {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 22px;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.6);
+        }
+        
+        .fab.secondary {
+            background: white;
+            color: #667eea;
+        }
+        
+        /* Info Panel */
+        .info-panel {
+            position: fixed;
+            bottom: 30px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            z-index: 998;
+            min-width: 300px;
+            max-width: 400px;
+        }
+        
+        .info-title {
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .info-content {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .info-value {
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        /* OpenLayers Custom Controls */
+        .ol-control {
+            background-color: rgba(255, 255, 255, 0.9) !important;
+            border-radius: 12px !important;
+            padding: 8px !important;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1) !important;
+        }
+        
+        .ol-control button {
+            background-color: white !important;
+            color: #667eea !important;
+            border-radius: 8px !important;
+            font-weight: 600 !important;
+            transition: all 0.3s !important;
+        }
+        
+        .ol-control button:hover {
+            background-color: #667eea !important;
+            color: white !important;
+        }
+        
+        .ol-zoom {
+            right: 20px;
+            left: auto;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .ol-attribution {
+            background-color: rgba(255, 255, 255, 0.8) !important;
+            border-radius: 10px !important;
+            margin: 10px !important;
+        }
+        
+        /* Popup Modern */
+        .ol-popup {
+            position: absolute;
+            background-color: white;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            bottom: 12px;
+            left: -50px;
+            min-width: 280px;
+        }
+        
+        .ol-popup:after, .ol-popup:before {
+            top: 100%;
+            border: solid transparent;
+            content: " ";
+            height: 0;
+            width: 0;
+            position: absolute;
+            pointer-events: none;
+        }
+        
+        .ol-popup:after {
+            border-top-color: white;
+            border-width: 10px;
+            left: 48px;
+            margin-left: -10px;
+        }
+        
+        .ol-popup-closer {
+            text-decoration: none;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 20px;
+            color: #999;
+            transition: all 0.3s;
+        }
+        
+        .ol-popup-closer:hover {
+            color: #667eea;
+        }
+        
+        .ol-popup-closer:after {
+            content: "✕";
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                padding: 0 15px;
+            }
+            
+            .header-title {
+                font-size: 18px;
+            }
+            
+            .header-nav {
+                gap: 8px;
+            }
+            
+            .header-btn {
+                padding: 8px 15px;
+                font-size: 12px;
+            }
+            
+            .sidebar {
+                width: calc(100% - 40px);
+                right: 20px;
+            }
+            
+            .search-container {
+                width: calc(100% - 40px);
+            }
+            
+            .info-panel {
+                width: calc(100% - 40px);
+                min-width: auto;
+            }
+        }
+        
+        /* Loading Animation */
+        .loader {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Scrollbar Custom */
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .sidebar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: #667eea;
+        }
+        </style>
+        
+        <title>PETA JALUR HAULING PERTAMBANGAN DBL Group - Pemetaan Interaktif</title>
+    </head>
+    <body>
+        <!-- Header -->
+        <div class="header">
+            <div class="header-title">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>PEMETAAN JALUR HAULING PERTAMBANGAN DBL Group</span>
+            </div>
+            <div class="header-nav">
+                <button class="header-btn secondary" onclick="toggleSidebar()">
+                    <i class="fas fa-layer-group"></i>
+                    Layers
+                </button>
+                <button class="header-btn" onclick="showAbout()">
+                    <i class="fas fa-info-circle"></i>
+                    Info
+                </button>
+            </div>
+        </div>
+        
+        <!-- Search Container -->
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="Cari lokasi, koordinat, atau alamat...">
+                <i class="fas fa-search search-icon"></i>
+            </div>
+        </div>
+        
+        <!-- Map -->
+        <div id="map">
+            <div id="popup" class="ol-popup">
+                <a href="#" id="popup-closer" class="ol-popup-closer"></a>
+                <div id="popup-content"></div>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>Layer Control</h3>
+                <button class="close-sidebar" onclick="toggleSidebar()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">
+                    <i class="fas fa-map"></i>
+                    Base Maps
+                </div>
+                <div class="layer-item" onclick="changeBasemap('osm')">
+                    <div class="layer-item-info">
+                        <div class="layer-icon">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <span class="layer-name">OpenStreetMap</span>
+                    </div>
+                </div>
+                <div class="layer-item" onclick="changeBasemap('satellite')">
+                    <div class="layer-item-info">
+                        <div class="layer-icon">
+                            <i class="fas fa-satellite"></i>
+                        </div>
+                        <span class="layer-name">Satellite</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">
+                    <i class="fas fa-layer-group"></i>
+                    Data Layers
+                </div>
+                <div class="layer-item">
+                    <div class="layer-item-info">
+                        <div class="layer-icon">
+                            <i class="fas fa-route"></i>
+                        </div>
+                        <span class="layer-name">Jalur</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" checked onchange="toggleLayer('jalur')">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="layer-item">
+                    <div class="layer-item-info">
+                        <div class="layer-icon">
+                            <i class="fas fa-map-pin"></i>
+                        </div>
+                        <span class="layer-name">Point</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" checked onchange="toggleLayer('point')">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Info Panel -->
+        <div class="info-panel">
+            <div class="info-title">
+                <i class="fas fa-chart-line"></i>
+                Statistik Peta
+            </div>
+            <div class="info-content">
+                <div class="info-item">
+                    <span class="info-label">Total Layer:</span>
+                    <span class="info-value">2</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Zoom Level:</span>
+                    <span class="info-value" id="zoomLevel">5</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Status:</span>
+                    <span class="info-value">Aktif</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Floating Action Buttons -->
+        <div class="fab-container">
+            <button class="fab" title="Lokasi Saya" onclick="goToMyLocation()">
+                <i class="fas fa-crosshairs"></i>
+            </button>
+            <button class="fab secondary" title="Print Peta" onclick="printMap()">
+                <i class="fas fa-print"></i>
+            </button>
+            <button class="fab secondary" title="Download Data" onclick="downloadData()">
+                <i class="fas fa-download"></i>
+            </button>
+        </div>
+        
+        <!-- Scripts -->
+        <script src="resources/qgis2web_expressions.js"></script>
+        <script src="./resources/functions.js"></script>
+        <script src="./resources/ol.js"></script>
+        <script src="./resources/ol-layerswitcher.js"></script>
+        <script src="resources/photon-geocoder-autocomplete.min.js"></script>
+        <script src="layers/jalur_1.js"></script>
+        <script src="layers/point_2.js"></script>
+        <script src="styles/jalur_1_style.js"></script>
+        <script src="styles/point_2_style.js"></script>
+        <script src="./layers/layers.js" type="text/javascript"></script> 
+        <script src="./resources/Autolinker.min.js"></script>
+        <script src="./resources/qgis2web.js"></script>
+        
+        <script>
+            // Toggle Sidebar
+            function toggleSidebar() {
+                document.getElementById('sidebar').classList.toggle('active');
+            }
+            
+            // Toggle Layer (placeholder - sesuaikan dengan layer Anda)
+            function toggleLayer(layerName) {
+                console.log('Toggle layer:', layerName);
+                // Implementasi toggle layer sesuai dengan struktur data Anda
+            }
+            
+            // Change Basemap (placeholder)
+            function changeBasemap(type) {
+                console.log('Change basemap to:', type);
+                // Implementasi change basemap
+            }
+            
+            // Go to My Location
+            function goToMyLocation() {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(function(position) {
+                        console.log('Location:', position.coords.latitude, position.coords.longitude);
+                        // Pan map ke lokasi user
+                    });
+                }
+            }
+            
+            // Print Map
+            function printMap() {
+                window.print();
+            }
+            
+            // Download Data
+            function downloadData() {
+                alert('Fitur download akan segera tersedia!');
+            }
+            
+            // Show About
+            function showAbout() {
+                alert('Pemetaan jalur hauling ini dihasilkan dari pengolahan data citra satelit yang didigitasi menggunakan perangkat lunak ArcGIS. Proses digitasi dilakukan untuk memastikan jalur hauling sesuai dengan kondisi aktual di lapangan berdasarkan interpretasi visual citra satelit. Hasil pengolahan kemudian diekspor dan dipublikasikan ke dalam format WebGIS sehingga dapat diakses secara interaktif melalui halaman web.\nWebGIS yang ditampilkan dilengkapi dengan beberapa fitur pendukung, seperti pencarian lokasi, pengaturan layer, informasi peta, serta statistik peta yang menunjukkan jumlah layer dan tingkat perbesaran (zoom level). Fitur-fitur tersebut memudahkan pengguna dalam memahami persebaran jalur hauling dan melakukan eksplorasi spasial secara langsung. Dengan adanya visualisasi ini, informasi jalur hauling dapat disajikan secara lebih jelas, informatif, dan mudah diakses sebagai media pendukung analisis dan pengambilan keputusan dalam kegiatan pertambangan.');
+            }
+            
+            // Update zoom level display
+            if (typeof map !== 'undefined') {
+                map.on('moveend', function() {
+                    const zoom = map.getView().getZoom();
+                    document.getElementById('zoomLevel').textContent = Math.round(zoom);
+                });
+            }
+        </script>
+    </body>
+</html>
